@@ -1,4 +1,5 @@
 import pygame
+from cartas import obtener_cartas_unicas
 
 pygame.init()
 
@@ -26,16 +27,33 @@ RESOURCE_DECK_JUGADOR = pygame.Rect(1055, 395, 170, 150)
 
 
 class Carta:
-    def __init__(self, nombre, nivel, ap, hp):
-        self.nombre = nombre
-        self.nivel = nivel
-        self.ap = ap
-        self.hp = hp
+    def __init__(self, datos):
+        # ==========================================
+        # DATOS REALES DE LA CARTA
+        # ==========================================
+
+        self.card_number = datos.card_number
+        self.nombre = datos.nombre
+        self.tipo = datos.tipo
+        self.rareza = datos.rareza
+        self.color = datos.color
+        self.nivel = datos.nivel
+        self.costo = datos.costo
+        self.ap = datos.ap
+        self.hp = datos.hp
+        self.efecto = datos.efecto
+        self.imagen_url = datos.imagen_url
+
+        # ==========================================
+        # ESTADO DE LA PARTIDA
+        # ==========================================
+
         self.seleccionada = False
         self.recurso_seleccionado = False
         self.campo_seleccionado = False
         self.girada = False
         self.puede_atacar = True
+        self.turno = 1
 
     def dibujar(self, superficie, x, y):
         ancho = 120
@@ -47,23 +65,56 @@ class Carta:
         # Carta
         rect = pygame.Rect(x, y, ancho, alto)
 
-        pygame.draw.rect(superficie, (45, 50, 65), rect)
+        pygame.draw.rect(
+            superficie,
+            (45, 50, 65),
+            rect
+        )
 
         if self.seleccionada or self.campo_seleccionado:
             borde = (255, 220, 80)
         else:
             borde = (150, 150, 170)
 
-        pygame.draw.rect(superficie, borde, rect, 2)
+        pygame.draw.rect(
+            superficie,
+            borde,
+            rect,
+            2
+        )
 
         # Zona de imagen
-        imagen = pygame.Rect(x + 10, y + 30, ancho - 20, 80)
-        pygame.draw.rect(superficie, (25, 30, 40), imagen)
-        pygame.draw.rect(superficie, (100, 105, 120), imagen, 1)
+        imagen = pygame.Rect(
+            x + 10,
+            y + 30,
+            ancho - 20,
+            80
+        )
+
+        pygame.draw.rect(
+            superficie,
+            (25, 30, 40),
+            imagen
+        )
+
+        pygame.draw.rect(
+            superficie,
+            (100, 105, 120),
+            imagen,
+            1
+        )
 
         # Nombre
-        texto_nombre = fuente.render(self.nombre, True, TEXTO)
-        superficie.blit(texto_nombre, (x + 8, y + 8))
+        texto_nombre = fuente.render(
+            self.nombre,
+            True,
+            TEXTO
+        )
+
+        superficie.blit(
+            texto_nombre,
+            (x + 8, y + 8)
+        )
 
         # Nivel
         texto_nivel = fuente.render(
@@ -71,7 +122,11 @@ class Carta:
             True,
             TEXTO
         )
-        superficie.blit(texto_nivel, (x + 10, y + 120))
+
+        superficie.blit(
+            texto_nivel,
+            (x + 10, y + 120)
+        )
 
         # AP
         texto_ap = fuente.render(
@@ -79,7 +134,11 @@ class Carta:
             True,
             TEXTO
         )
-        superficie.blit(texto_ap, (x + 10, y + 145))
+
+        superficie.blit(
+            texto_ap,
+            (x + 10, y + 145)
+        )
 
         # HP
         texto_hp = fuente.render(
@@ -87,7 +146,11 @@ class Carta:
             True,
             TEXTO
         )
-        superficie.blit(texto_hp, (x + 65, y + 145))
+
+        superficie.blit(
+            texto_hp,
+            (x + 65, y + 145)
+        )
 
         if self.girada:
             pygame.draw.line(
@@ -99,7 +162,80 @@ class Carta:
             )
 
     def contiene_punto(self, posicion, x, y):
-        rect = pygame.Rect(x, y, 120, 170)
+        rect = pygame.Rect(
+            x,
+            y,
+            120,
+            170
+        )
+
+        return rect.collidepoint(posicion)
+
+    def contiene_punto_campo(self, posicion, x, y):
+        rect = pygame.Rect(
+            x,
+            y,
+            120,
+            170
+        )
+
+        return rect.collidepoint(posicion)
+
+    def dibujar_recurso(self, superficie, x, y):
+        ancho = 50
+        alto = 75
+
+        if self.girada:
+            ancho, alto = alto, ancho
+
+        rect = pygame.Rect(
+            x,
+            y,
+            ancho,
+            alto
+        )
+
+        pygame.draw.rect(
+            superficie,
+            (45, 50, 65),
+            rect
+        )
+
+        if self.recurso_seleccionado:
+            borde = (255, 220, 80)
+        else:
+            borde = (150, 150, 170)
+
+        pygame.draw.rect(
+            superficie,
+            borde,
+            rect,
+            2
+        )
+
+        texto = fuente.render(
+            "R",
+            True,
+            TEXTO
+        )
+
+        texto_rect = texto.get_rect(
+            center=rect.center
+        )
+
+        superficie.blit(
+            texto,
+            texto_rect
+        )
+
+    def contiene_punto_recurso(self, posicion, x, y):
+        rect = pygame.Rect(
+            x,
+            y,
+            50,
+            75
+        )
+
         return rect.collidepoint(posicion)
 
     def contiene_punto_campo(self, posicion, x, y):
@@ -181,6 +317,8 @@ class Jugador:
         # Removed from the game
         self.removidas = []
 
+
+
     def robar_carta(self):
         if len(self.mazo) == 0:
             return
@@ -197,8 +335,12 @@ class Jugador:
 
     def girar_recurso(self, carta):
         if carta in self.recursos:
-            carta.girada = not carta.girada
+
+            if not carta.girada:
+                carta.girada = True
+
             carta.recurso_seleccionado = False
+
 
     def girar_carta_campo(self, carta):
         if carta in self.campo:
@@ -207,6 +349,19 @@ class Jugador:
                 carta.girada = True
                 carta.puede_atacar = False
 
+            carta.campo_seleccionado = False
+
+    def comenzar_turno(self):
+
+        # Recuperar recursos
+        for recurso in self.recursos:
+            recurso.girada = False
+            recurso.recurso_seleccionado = False
+
+        # Recuperar unidades
+        for carta in self.campo:
+            carta.girada = False
+            carta.puede_atacar = True
             carta.campo_seleccionado = False
 
     def obtener_posicion_carta(self, indice):
@@ -267,35 +422,85 @@ class Jugador:
         return x, y
 
     def jugar_carta(self, carta):
-        if carta in self.mano:
-            self.mano.remove(carta)
-            self.campo.append(carta)
-            carta.seleccionada = False
+
+        if carta not in self.mano:
+            return
+
+        recursos_disponibles = []
+
+        for recurso in self.recursos:
+
+            if not recurso.girada:
+                recursos_disponibles.append(recurso)
+
+        if len(recursos_disponibles) < carta.nivel:
+            return
+
+        for i in range(carta.nivel):
+            recursos_disponibles[i].girada = True
+            recursos_disponibles[i].recurso_seleccionado = False
+
+        self.mano.remove(carta)
+        self.campo.append(carta)
+
+        carta.seleccionada = False
 
 # Crear jugador
 jugador = Jugador("Jugador 1")
+cartas = obtener_cartas_unicas()
+
+for carta in cartas:
+
+    if carta.card_number == "EB01-003":
+        print()
+        print("CARTA ENCONTRADA")
+        print("Nombre:", carta.nombre)
+        print("Nivel:", carta.nivel)
+        print("Costo:", carta.costo)
+        print("AP:", carta.ap)
+        print("HP:", carta.hp)
+        print("Rareza:", carta.rareza)
+        print("Tipo:", carta.tipo)
+        print("Color:", carta.color)
+        print("Imagen:", carta.imagen_url)
+        break
+
+print(f"Cartas disponibles: {len(cartas)}")
+
+for carta in cartas[:5]:
+    print(
+        carta.card_number,
+        "-",
+        carta.nombre,
+        "-",
+        carta.rareza,
+        "-",
+        carta.tipo
+    )
+turno = 1
+fase = "MAIN"
+recurso_jugado = False
+
+cartas = obtener_cartas_unicas()
+
+for carta in cartas:
+    if carta.card_number == "EB01-003":
+        carta_real = carta
+        break
 
 # Crear su mano inicial
+
+cartas = obtener_cartas_unicas()
+
+print(f"Cartas únicas: {len(cartas)}")
+
 jugador.mazo = [
-    Carta("Gundam", 4, 3, 5),
-    Carta("Zaku II", 2, 2, 3),
-    Carta("GM", 1, 1, 2),
-    Carta("Gelgoog", 3, 3, 4),
-    Carta("Dom", 3, 4, 4),
-    Carta("Rick Dom", 3, 3, 4),
-    Carta("Gouf", 2, 3, 3),
-    Carta("Guncannon", 3, 2, 4),
-    Carta("Guntank", 2, 2, 3),
-    Carta("Sazabi", 6, 5, 7)
+    Carta(carta)
+    for carta in cartas
+    if carta.tipo == "UNIT"
 ]
 
-jugador.mazo_recursos = [
-    Carta("Resource 1", 0, 0, 0),
-    Carta("Resource 2", 0, 0, 0),
-    Carta("Resource 3", 0, 0, 0),
-    Carta("Resource 4", 0, 0, 0),
-    Carta("Resource 5", 0, 0, 0),
-]
+jugador.mazo_recursos = []
 
 for _ in range(5):
     jugador.robar_carta()
@@ -356,8 +561,13 @@ def dibujar_tablero():
     pygame.draw.rect(pantalla, (22, 27, 37), zona_central)
     pygame.draw.rect(pantalla, BORDE, zona_central, 2)
 
+    if fase == "MAIN":
+        texto_fase = f"TURNO {turno} - MAIN PHASE"
+    else:
+        texto_fase = f"TURNO {turno} - ENEMY PHASE"
+
     texto = fuente.render(
-        "TURNO DEL JUGADOR",
+        texto_fase,
         True,
         TEXTO
     )
@@ -552,7 +762,12 @@ while ejecutando:
         if evento.type == pygame.QUIT:
             ejecutando = False
 
+        # ==========================================
+        # MOUSE
+        # ==========================================
+
         if evento.type == pygame.MOUSEBUTTONDOWN:
+
             if evento.button == 1:
 
                 # ==========================================
@@ -560,7 +775,10 @@ while ejecutando:
                 # ==========================================
 
                 if RESOURCE_DECK_JUGADOR.collidepoint(evento.pos):
-                    jugador.robar_recurso()
+
+                    if fase == "MAIN" and not recurso_jugado:
+                        jugador.robar_recurso()
+                        recurso_jugado = True
 
                 # ==========================================
                 # DECK
@@ -582,8 +800,15 @@ while ejecutando:
                         x = 270 + i * 55
                         y = 605
 
-                        if carta.contiene_punto_recurso(evento.pos, x, y):
-                            carta.recurso_seleccionado = not carta.recurso_seleccionado
+                        if carta.contiene_punto_recurso(
+                                evento.pos,
+                                x,
+                                y
+                        ):
+
+                            if fase == "MAIN":
+                                jugador.girar_recurso(carta)
+
                             recurso_clickeado = True
                             break
 
@@ -599,7 +824,11 @@ while ejecutando:
 
                             x, y = jugador.obtener_posicion_carta(i)
 
-                            if carta.contiene_punto(evento.pos, x, y):
+                            if carta.contiene_punto(
+                                    evento.pos,
+                                    x,
+                                    y
+                            ):
                                 carta.seleccionada = not carta.seleccionada
                                 carta_mano_clickeada = True
                                 break
@@ -619,36 +848,82 @@ while ejecutando:
                                         x,
                                         y
                                 ):
-                                    carta.campo_seleccionado = not carta.campo_seleccionado
+
+                                    if fase == "MAIN":
+                                        carta.campo_seleccionado = not carta.campo_seleccionado
+
                                     break
 
+        # ==========================================
+        # TECLADO
+        # ==========================================
+
         if evento.type == pygame.KEYDOWN:
+
+            # ==========================================
+            # CAMBIAR TURNO
+            # ==========================================
+
+            if evento.key == pygame.K_t:
+
+                if fase == "MAIN":
+                    fase = "OPONENTE"
+
+                else:
+                    turno += 1
+                    fase = "MAIN"
+
+                    # Comienza nuestro nuevo turno
+                    jugador.comenzar_turno()
+
+                    # Robar carta al comenzar el turno
+                    jugador.robar_carta()
+
+                    # Permitir jugar un nuevo recurso
+                    recurso_jugado = False
+
+
+            # ==========================================
+            # ROBAR CARTA
+            # ==========================================
 
             if evento.key == pygame.K_d:
                 jugador.robar_carta()
 
+
+            # ==========================================
+            # JUGAR CARTA / GIRAR CARTA
+            # ==========================================
+
             if evento.key == pygame.K_RETURN:
 
-                # Carta seleccionada de la mano
+                # Solo podemos realizar acciones durante nuestra MAIN PHASE
+                if fase != "MAIN":
+                    continue
+
+                # ==========================================
+                # CARTA EN LA MANO
+                # ==========================================
+
                 for carta in jugador.mano:
 
                     if carta.seleccionada:
                         jugador.jugar_carta(carta)
                         break
 
-                # Recurso seleccionado
-                for carta in jugador.recursos:
+                # ==========================================
+                # CARTA EN BATTLE AREA
+                # ==========================================
 
-                    if carta.recurso_seleccionado:
-                        jugador.girar_recurso(carta)
-                        break
-
-                # Carta seleccionada en Battle Area
                 for carta in jugador.campo:
 
                     if carta.campo_seleccionado:
                         jugador.girar_carta_campo(carta)
                         break
+    # ==========================================
+    # DIBUJAR
+    # ==========================================
+
     dibujar_tablero()
     dibujar_mano()
     dibujar_campo()
@@ -658,4 +933,5 @@ while ejecutando:
     pygame.display.flip()
 
     reloj.tick(60)
+
 pygame.quit()
